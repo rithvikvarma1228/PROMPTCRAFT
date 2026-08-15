@@ -1,0 +1,979 @@
+<!DOCTYPE html>
+<html lang="en" class="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Minimal — AI Prompt Generator</title>
+  <meta name="description" content="Transform simple ideas into production-ready, expert AI prompts for ChatGPT, Claude, Gemini, Midjourney, and more with Minimal." />
+  
+  <!-- Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Geist:wght@300;400;500;600;700;800&family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" rel="stylesheet" />
+
+  <!-- Tailwind CSS CDN for utility alignment -->
+  <script src="https://cdn.tailwindcss.com?plugins=forms"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            primary: '#171717',
+            'primary-container': '#262626',
+            secondary: '#404040',
+            'secondary-container': '#525252',
+            tertiary: '#525252',
+            'tertiary-container': '#262626',
+            background: '#F7F7F5',
+            'surface-container-lowest': '#FFFFFF',
+            'surface-container-low': '#F1F1EF',
+            'surface-container': '#FFFFFF',
+            'surface-container-high': '#EBEBE8',
+            'surface-variant': '#F1F1EF',
+            'on-background': '#171717',
+            'on-surface': '#171717',
+            'on-surface-variant': '#666666',
+            outline: '#8A8A8A',
+            'outline-variant': '#E5E5E2'
+          },
+          fontFamily: {
+            headline: ['Geist', 'Inter', 'system-ui', 'sans-serif'],
+            body: ['Inter', 'system-ui', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace']
+          }
+        }
+      }
+    }
+  </script>
+
+  <link rel="stylesheet" href="./src/style.css" />
+</head>
+<body class="bg-background text-on-background min-h-screen flex flex-col ambient-bg relative overflow-x-hidden">
+
+  <!-- ================= SUBTLE RIPPLE BACKGROUND ================= -->
+  <div id="ripple-distortion-bg" aria-hidden="true"></div>
+
+  <!-- ================= TOP NAVIGATION BAR ================= -->
+  <header class="bg-surface/90 dark:bg-surface/90 backdrop-blur-md border-b border-outline-variant sticky top-0 z-50 transition-colors">
+    <div class="max-w-[1200px] mx-auto px-4 md:px-8 h-14 flex items-center justify-between">
+      
+      <!-- Brand Logo -->
+      <div class="flex items-center gap-8">
+        <a href="#generate" id="nav-brand" class="flex items-center gap-2 font-headline text-lg md:text-xl font-bold text-on-background hover:opacity-80 transition-opacity">
+          <span class="material-symbols-outlined text-on-background text-[22px]">terminal</span>
+          Minimal
+        </a>
+
+        <!-- Desktop Nav Links -->
+        <nav class="hidden md:flex items-center gap-6">
+          <a href="#generate" class="nav-link active" data-tab="generate">
+            <span class="flex items-center gap-1.5"><span class="material-symbols-outlined text-[17px]">auto_awesome</span>Generate</span>
+          </a>
+          <a href="#history" class="nav-link" data-tab="history">
+            <span class="flex items-center gap-1.5"><span class="material-symbols-outlined text-[17px]">history</span>History</span>
+          </a>
+          <a href="#library" class="nav-link" data-tab="library">
+            <span class="flex items-center gap-1.5"><span class="material-symbols-outlined text-[17px]">bookmarks</span>Library</span>
+          </a>
+          <a href="#settings" class="nav-link" data-tab="settings">
+            <span class="flex items-center gap-1.5"><span class="material-symbols-outlined text-[17px]">tune</span>Preferences</span>
+          </a>
+        </nav>
+      </div>
+
+      <!-- Right Controls -->
+      <div class="flex items-center gap-2">
+        <!-- Dark/Light Mode Toggle -->
+        <button id="theme-toggle-btn" aria-label="Toggle theme" class="p-2 rounded-lg text-on-surface-variant hover:text-on-surface hover:bg-surface-container-low transition-colors">
+          <span class="material-symbols-outlined theme-icon text-[19px]">dark_mode</span>
+        </button>
+
+        <!-- Mobile Navigation Dropdown Button -->
+        <div class="md:hidden">
+          <button id="mobile-menu-btn" class="p-2 rounded-lg text-on-surface-variant hover:text-on-surface hover:bg-surface-container-low">
+            <span class="material-symbols-outlined text-[22px]">menu</span>
+          </button>
+        </div>
+
+        <!-- Settings Quick Link -->
+        <a href="#settings" data-tab="settings" class="hidden sm:flex p-2 rounded-lg text-on-surface-variant hover:text-on-surface hover:bg-surface-container-low transition-colors" title="Settings">
+          <span class="material-symbols-outlined text-[19px]">settings</span>
+        </a>
+
+        <!-- User Avatar Profile -->
+        <div class="flex items-center gap-2 pl-2 border-l border-outline-variant">
+          <a href="#settings" data-tab="settings" class="relative group cursor-pointer">
+            <img id="header-avatar" class="w-7 h-7 rounded-full object-cover border border-outline-variant group-hover:border-on-surface transition-colors" src="https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=128&auto=format&fit=crop&q=80" alt="Jane Doe" />
+          </a>
+        </div>
+      </div>
+    </div>
+
+    <!-- Mobile Navigation Drawer Menu -->
+    <div id="mobile-menu" class="hidden md:hidden border-t border-outline-variant bg-surface px-4 py-3 space-y-1">
+      <a href="#generate" data-tab="generate" class="mobile-nav-link flex items-center gap-3 p-2 rounded-lg font-medium text-sm text-on-surface hover:bg-surface-container-low">
+        <span class="material-symbols-outlined text-on-surface-variant">auto_awesome</span> Generate
+      </a>
+      <a href="#history" data-tab="history" class="mobile-nav-link flex items-center gap-3 p-2 rounded-lg font-medium text-sm text-on-surface hover:bg-surface-container-low">
+        <span class="material-symbols-outlined text-on-surface-variant">history</span> History
+      </a>
+      <a href="#library" data-tab="library" class="mobile-nav-link flex items-center gap-3 p-2 rounded-lg font-medium text-sm text-on-surface hover:bg-surface-container-low">
+        <span class="material-symbols-outlined text-on-surface-variant">bookmarks</span> Library
+      </a>
+      <a href="#settings" data-tab="settings" class="mobile-nav-link flex items-center gap-3 p-2 rounded-lg font-medium text-sm text-on-surface hover:bg-surface-container-low">
+        <span class="material-symbols-outlined text-on-surface-variant">tune</span> Preferences & Settings
+      </a>
+    </div>
+  </header>
+
+  <!-- ================= MAIN CONTENT VIEWS ================= -->
+  <main class="flex-grow w-full max-w-[1200px] mx-auto px-4 md:px-8 py-8 md:py-12">
+
+    <!-- VIEW 1: GENERATE & RESULT STUDIO -->
+    <section id="view-generate" class="view-section active space-y-8">
+      
+      <!-- Hero Headline -->
+      <div class="text-center max-w-3xl mx-auto mb-6">
+        <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium bg-surface-container-low text-on-surface border border-outline-variant mb-4">
+          <span class="material-symbols-outlined text-[14px]">terminal</span>
+          Minimal Neural Engine
+        </div>
+        <h1 class="font-headline text-3xl sm:text-4xl md:text-5xl font-bold text-on-background tracking-tight leading-tight">
+          Turn a simple idea into the <span class="text-on-background underline decoration-outline-variant underline-offset-4">perfect AI prompt</span>
+        </h1>
+        <p class="mt-3 text-base sm:text-lg text-on-surface-variant max-w-2xl mx-auto">
+          Craft production-ready, rigorously structured prompts for ChatGPT, Claude, Midjourney, and Gemini in seconds.
+        </p>
+      </div>
+
+      <!-- Main Input Panel Card -->
+      <div class="w-full max-w-4xl mx-auto glass-panel rounded-2xl p-5 md:p-8 transition-all duration-200">
+        
+        <!-- Input Textarea with Character & Action Bar -->
+        <div class="relative mb-5">
+          <textarea
+            id="prompt-input"
+            rows="4"
+            class="w-full min-h-[140px] bg-surface-container-low dark:bg-surface-container-low border border-outline-variant rounded-xl p-4 md:p-5 font-body text-base text-on-background placeholder:text-on-surface-variant/60 resize-none focus:outline-none focus:border-on-surface focus:ring-1 focus:ring-on-surface transition-all duration-150"
+            placeholder="I need a prompt for writing a blog post about specialty coffee, or a Python script to scrape stock prices..."
+          ></textarea>
+
+          <div class="flex items-center justify-between text-xs text-on-surface-variant px-1 mt-1.5">
+            <span id="keyboard-hint" class="hidden sm:inline">Press <kbd class="px-1.5 py-0.5 rounded bg-surface-container-low border border-outline-variant text-[11px]">Ctrl</kbd> + <kbd class="px-1.5 py-0.5 rounded bg-surface-container-low border border-outline-variant text-[11px]">Enter</kbd> to generate</span>
+            <span id="char-count">0 characters</span>
+          </div>
+        </div>
+
+        <!-- Quick Inspiration Starters -->
+        <div class="mb-5">
+          <div class="flex items-center gap-1.5 text-xs font-medium text-on-surface-variant uppercase tracking-wider mb-2">
+            <span class="material-symbols-outlined text-[14px]">lightbulb</span> Quick Ideas:
+          </div>
+          <div class="flex flex-wrap gap-2">
+            <button class="quick-starter-pill text-xs px-3 py-1.5 rounded-full bg-surface-container-low hover:bg-surface-container-high text-on-surface border border-outline-variant transition-all" data-starter="Create a PPT about the ROSA medical assistant robot">
+              ROSA Robot PPT
+            </button>
+            <button class="quick-starter-pill text-xs px-3 py-1.5 rounded-full bg-surface-container-low hover:bg-surface-container-high text-on-surface border border-outline-variant transition-all" data-starter="Create a Python script that scrapes weather data">
+              Python Weather Scraper
+            </button>
+            <button class="quick-starter-pill text-xs px-3 py-1.5 rounded-full bg-surface-container-low hover:bg-surface-container-high text-on-surface border border-outline-variant transition-all" data-starter="Write a cold outreach email to SaaS CMOs">
+              SaaS CMO Cold Email
+            </button>
+            <button class="quick-starter-pill text-xs px-3 py-1.5 rounded-full bg-surface-container-low hover:bg-surface-container-high text-on-surface border border-outline-variant transition-all" data-starter="Cyberpunk street market in the rain">
+              Cyberpunk Rain Scene
+            </button>
+            <button class="quick-starter-pill text-xs px-3 py-1.5 rounded-full bg-surface-container-low hover:bg-surface-container-high text-on-surface border border-outline-variant transition-all" data-starter="Analyze the current applications of AI in orthopedic surgery">
+              Orthopedic AI Analysis
+            </button>
+            <button class="quick-starter-pill text-xs px-3 py-1.5 rounded-full bg-surface-container-low hover:bg-surface-container-high text-on-surface border border-outline-variant transition-all" data-starter="Write a professional email asking my professor for an extension">
+              Extension Request Email
+            </button>
+          </div>
+        </div>
+
+        <!-- Category Selector Chips -->
+        <div class="mb-6">
+          <label class="block text-xs font-medium text-on-surface-variant uppercase tracking-wider mb-2">
+            Target Category / Intent:
+          </label>
+          <div id="category-chips-container" class="flex flex-wrap gap-2">
+            <button class="chip active" data-category="all">
+              <span class="material-symbols-outlined text-[15px]">auto_awesome</span> Auto Detect
+            </button>
+            <button class="chip" data-category="presentation">
+              <span class="material-symbols-outlined text-[15px]">slideshow</span> Presentation
+            </button>
+            <button class="chip" data-category="writing">
+              <span class="material-symbols-outlined text-[15px]">edit_note</span> Writing
+            </button>
+            <button class="chip" data-category="coding">
+              <span class="material-symbols-outlined text-[15px]">code</span> Coding
+            </button>
+            <button class="chip" data-category="image">
+              <span class="material-symbols-outlined text-[15px]">image</span> Image Gen
+            </button>
+            <button class="chip" data-category="marketing">
+              <span class="material-symbols-outlined text-[15px]">campaign</span> Marketing
+            </button>
+            <button class="chip" data-category="research">
+              <span class="material-symbols-outlined text-[15px]">menu_book</span> Research
+            </button>
+            <button class="chip" data-category="data">
+              <span class="material-symbols-outlined text-[15px]">analytics</span> Data Analysis
+            </button>
+            <button class="chip" data-category="general">
+              <span class="material-symbols-outlined text-[15px]">psychology</span> General
+            </button>
+          </div>
+        </div>
+
+        <!-- Advanced Controls (Collapsible Toggle) -->
+        <div class="border-t border-outline-variant pt-4 mb-6">
+          <button id="toggle-advanced-btn" class="flex items-center justify-between w-full text-xs font-medium text-on-surface-variant hover:text-on-surface transition-colors py-1">
+            <span class="flex items-center gap-1.5">
+              <span class="material-symbols-outlined text-[17px]">tune</span>
+              Advanced Parameters
+            </span>
+            <span id="advanced-chevron" class="material-symbols-outlined text-[17px] transition-transform duration-200">expand_more</span>
+          </button>
+
+          <div id="advanced-controls-panel" class="hidden grid grid-cols-1 sm:grid-cols-3 gap-4 pt-4 mt-2">
+            <!-- Target Model -->
+            <div>
+              <label class="block text-xs font-medium text-on-surface-variant mb-1.5">Target AI Model</label>
+              <select id="select-target-ai" class="w-full bg-surface-container-low border border-outline-variant rounded-lg px-3 py-2 text-sm text-on-background focus:outline-none focus:border-on-surface">
+                <option value="gpt4">ChatGPT (GPT-4o)</option>
+                <option value="claude">Claude 3.5 Sonnet</option>
+                <option value="gemini">Gemini 1.5 Pro</option>
+                <option value="gamma">Gamma (Presentations)</option>
+                <option value="midjourney">Midjourney v6</option>
+                <option value="dalle">DALL·E 3</option>
+                <option value="deepseek">DeepSeek R1 / V3</option>
+              </select>
+            </div>
+
+            <!-- Tone Directive -->
+            <div>
+              <label class="block text-xs font-medium text-on-surface-variant mb-1.5">Desired Tone</label>
+              <select id="select-tone" class="w-full bg-surface-container-low border border-outline-variant rounded-lg px-3 py-2 text-sm text-on-background focus:outline-none focus:border-on-surface">
+                <option value="professional">Professional & Authoritative</option>
+                <option value="creative">Creative & Engaging</option>
+                <option value="concise">Concise & Direct</option>
+                <option value="technical">Technical & Rigorous</option>
+                <option value="conversational">Conversational & Warm</option>
+              </select>
+            </div>
+
+            <!-- Output Style / Depth -->
+            <div>
+              <label class="block text-xs font-medium text-on-surface-variant mb-1.5">Output Style</label>
+              <select id="select-style" class="w-full bg-surface-container-low border border-outline-variant rounded-lg px-3 py-2 text-sm text-on-background focus:outline-none focus:border-on-surface">
+                <option value="detailed">Detailed & Structured</option>
+                <option value="concise">Concise & Dense</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <!-- Action Row -->
+        <div class="flex flex-col sm:flex-row items-center justify-between gap-4">
+          <button id="clear-input-btn" class="text-xs text-on-surface-variant hover:text-on-surface flex items-center gap-1 transition-colors">
+            <span class="material-symbols-outlined text-[14px]">delete</span> Clear query
+          </button>
+
+          <button id="generate-btn" class="animated-button">
+            <svg viewBox="0 0 24 24" class="arr-2" xmlns="http://www.w3.org/2000/svg">
+              <path d="M16.1716 10.9999L10.8076 5.63589L12.2218 4.22168L20 11.9999L12.2218 19.778L10.8076 18.3638L16.1716 12.9999H4V10.9999H16.1716Z"></path>
+            </svg>
+            <span class="text">Generate Prompt</span>
+            <span class="circle"></span>
+            <svg viewBox="0 0 24 24" class="arr-1" xmlns="http://www.w3.org/2000/svg">
+              <path d="M16.1716 10.9999L10.8076 5.63589L12.2218 4.22168L20 11.9999L12.2218 19.778L10.8076 18.3638L16.1716 12.9999H4V10.9999H16.1716Z"></path>
+            </svg>
+          </button>
+        </div>
+      </div>
+
+      <!-- Gibberish / Low-Quality Detection Banner -->
+      <div id="gibberish-banner" class="hidden max-w-4xl mx-auto bg-surface-container-low border border-outline-variant rounded-xl p-5 shadow-sm space-y-3">
+        <div class="flex items-start gap-3">
+          <span class="text-lg">ℹ️</span>
+          <div>
+            <h4 class="font-medium text-sm text-on-surface">Please clarify your request.</h4>
+            <p class="text-xs text-on-surface-variant mt-1">Specify what you want to create, for example:</p>
+          </div>
+        </div>
+
+        <div class="pl-7 space-y-1.5">
+          <button class="gibberish-suggestion-pill flex items-center gap-2 text-xs font-medium text-on-surface hover:underline bg-surface px-3 py-1.5 rounded-lg border border-outline-variant transition-all text-left" data-suggestion="Create a PPT about ROSA Knee AI">
+            <span>•</span> <span>Create a PPT about ROSA Knee AI</span>
+          </button>
+          <button class="gibberish-suggestion-pill flex items-center gap-2 text-xs font-medium text-on-surface hover:underline bg-surface px-3 py-1.5 rounded-lg border border-outline-variant transition-all text-left" data-suggestion="Write a Python script for weather data">
+            <span>•</span> <span>Write a Python script for weather data</span>
+          </button>
+          <button class="gibberish-suggestion-pill flex items-center gap-2 text-xs font-medium text-on-surface hover:underline bg-surface px-3 py-1.5 rounded-lg border border-outline-variant transition-all text-left" data-suggestion="Generate an image of a robotic surgery room">
+            <span>•</span> <span>Generate an image of a robotic surgery room</span>
+          </button>
+        </div>
+
+        <div class="pl-7 pt-1">
+          <button id="gibberish-retry-btn" class="btn-secondary text-xs px-3 py-1.5 rounded-md">
+            Clear & Try Again
+          </button>
+        </div>
+      </div>
+
+      <!-- Clarification Alert Banner -->
+      <div id="clarification-banner" class="hidden max-w-4xl mx-auto bg-surface-container-low border border-outline-variant rounded-xl p-4 flex items-start gap-3">
+        <span class="material-symbols-outlined text-on-surface-variant mt-0.5 text-[20px]">help_outline</span>
+        <div class="flex-grow">
+          <h4 class="font-medium text-sm text-on-surface">Clarification Needed</h4>
+          <p id="clarification-text" class="text-xs text-on-surface-variant mt-0.5"></p>
+        </div>
+      </div>
+
+      <!-- ================= RESULT DISPLAY CONTAINER ================= -->
+      <div id="result-container" class="hidden max-w-4xl mx-auto space-y-6">
+        
+        <header class="flex items-center justify-between">
+          <div>
+            <h2 class="font-headline text-xl md:text-2xl font-bold text-on-background">Generated Prompt</h2>
+            <p class="text-xs text-on-surface-variant mt-0.5">Optimized prompt ready for deployment.</p>
+          </div>
+          <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium bg-surface-container-low text-on-surface border border-outline-variant">
+            <span class="material-symbols-outlined text-[14px]">check</span> Production-Ready
+          </span>
+        </header>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+          
+          <!-- Left Column (8 cols): Prompt Output & Breakdown -->
+          <div class="lg:col-span-8 space-y-4">
+            
+            <!-- Result Code Block Card -->
+            <div class="card-layer-1 rounded-2xl p-5 md:p-6 relative">
+              <div class="flex items-center justify-between mb-3">
+                <div class="flex items-center gap-2">
+                  <span class="w-2.5 h-2.5 rounded-full bg-outline-variant"></span>
+                  <span class="w-2.5 h-2.5 rounded-full bg-outline-variant"></span>
+                  <span class="w-2.5 h-2.5 rounded-full bg-outline-variant"></span>
+                  <span class="text-xs font-mono text-on-surface-variant ml-2">prompt_output.txt</span>
+                </div>
+
+                <!-- Instant Copy Button -->
+                <button id="copy-result-btn" class="btn-secondary text-xs px-3 py-1.5 rounded-lg flex items-center gap-1.5 font-medium transition-all">
+                  <span class="material-symbols-outlined text-[15px]">content_copy</span>
+                  <span id="copy-btn-label">Copy Prompt</span>
+                </button>
+              </div>
+
+              <!-- Monospaced Output Block -->
+              <pre id="prompt-output-text" class="prompt-output-box min-h-[180px] max-h-[480px] overflow-y-auto"></pre>
+            </div>
+
+            <!-- Action Controls Row -->
+            <div class="flex flex-wrap items-center gap-2.5">
+              <button id="refine-modal-open-btn" class="btn-primary text-xs px-4 py-2 rounded-lg flex items-center gap-1.5">
+                <span class="material-symbols-outlined text-[16px]">tune</span>
+                Refine Prompt
+              </button>
+              <button id="regenerate-btn" class="btn-secondary text-xs px-4 py-2 rounded-lg flex items-center gap-1.5">
+                <span class="material-symbols-outlined text-[16px]">refresh</span>
+                Regenerate Variant
+              </button>
+              <button id="save-favorite-btn" class="btn-secondary text-xs px-4 py-2 rounded-lg flex items-center gap-1.5">
+                <span class="material-symbols-outlined text-[16px]" id="fav-icon">star_border</span>
+                Save to Favorites
+              </button>
+            </div>
+
+            <!-- Pipeline Run Details Accordion -->
+            <div id="pipeline-run-accordion" class="card-layer-1 rounded-2xl overflow-hidden mt-4 hidden">
+              <button id="pipeline-run-toggle-btn" class="w-full flex items-center justify-between p-4 bg-surface hover:bg-surface-container-low transition-colors text-left">
+                <div class="flex items-center gap-2">
+                  <span class="material-symbols-outlined text-[18px] text-primary">analytics</span>
+                  <h3 class="font-headline text-sm font-semibold text-on-surface">PromptCraft Pipeline Metrics</h3>
+                </div>
+                <div class="flex items-center gap-2">
+                  <span id="pipeline-total-time" class="text-xs font-mono bg-surface-container-low border border-outline-variant px-2 py-0.5 rounded text-on-surface">0.00s</span>
+                  <span id="pipeline-run-icon" class="material-symbols-outlined text-[18px] text-on-surface-variant transition-transform duration-200">expand_more</span>
+                </div>
+              </button>
+
+              <div id="pipeline-run-body" class="px-5 pb-5 pt-2 border-t border-outline-variant bg-surface hidden space-y-4">
+                <div class="relative pl-6 border-l-2 border-outline-variant space-y-6">
+                  
+                  <!-- Step 1: Input Validator -->
+                  <div class="relative">
+                    <span id="pipe-val-dot" class="absolute -left-[31px] top-0.5 w-4 h-4 rounded-full bg-emerald-500 border-4 border-surface flex items-center justify-center"></span>
+                    <div class="flex items-center justify-between">
+                      <h4 class="text-xs font-bold text-on-surface">Step 1: Rule-Based Validator</h4>
+                      <span id="pipe-val-time" class="text-[10px] font-mono text-on-surface-variant">0ms</span>
+                    </div>
+                    <div id="pipe-val-details" class="text-xs text-on-surface-variant mt-1">
+                      Input check passed. No unsafe content or gibberish.
+                    </div>
+                  </div>
+
+                  <!-- Step 2: Complexity Routing -->
+                  <div class="relative">
+                    <span id="pipe-route-dot" class="absolute -left-[31px] top-0.5 w-4 h-4 rounded-full bg-emerald-500 border-4 border-surface flex items-center justify-center"></span>
+                    <div class="flex items-center justify-between">
+                      <h4 class="text-xs font-bold text-on-surface">Step 2: Complexity Routing</h4>
+                      <span id="pipe-route-time" class="text-[10px] font-mono text-on-surface-variant">0ms</span>
+                    </div>
+                    <div id="pipe-route-details" class="text-xs text-on-surface-variant mt-1">
+                      Determined query complexity.
+                    </div>
+                  </div>
+
+                  <!-- Step 3: Structured Extraction -->
+                  <div class="relative">
+                    <span id="pipe-ext-dot" class="absolute -left-[31px] top-0.5 w-4 h-4 rounded-full bg-emerald-500 border-4 border-surface flex items-center justify-center"></span>
+                    <div class="flex items-center justify-between">
+                      <h4 class="text-xs font-bold text-on-surface">Step 3: Structured Intent Extraction</h4>
+                      <span id="pipe-ext-time" class="text-[10px] font-mono text-on-surface-variant">0ms</span>
+                    </div>
+                    <div class="mt-1.5 bg-surface-container-low border border-outline-variant rounded-lg p-2.5">
+                      <pre id="pipe-ext-json" class="text-[11px] font-mono text-on-surface overflow-x-auto whitespace-pre-wrap"></pre>
+                    </div>
+                  </div>
+
+                  <!-- Step 4: Draft Generation -->
+                  <div class="relative">
+                    <span id="pipe-draft-dot" class="absolute -left-[31px] top-0.5 w-4 h-4 rounded-full bg-emerald-500 border-4 border-surface flex items-center justify-center"></span>
+                    <div class="flex items-center justify-between">
+                      <h4 class="text-xs font-bold text-on-surface">Step 4: Prompt Draft Generation</h4>
+                      <span id="pipe-draft-time" class="text-[10px] font-mono text-on-surface-variant">0ms</span>
+                    </div>
+                    <div id="pipe-draft-details" class="text-xs text-on-surface-variant mt-1">
+                      Draft generated for target AI.
+                    </div>
+                  </div>
+
+                  <!-- Step 5: Quality Evaluation -->
+                  <div class="relative">
+                    <span id="pipe-eval-dot" class="absolute -left-[31px] top-0.5 w-4 h-4 rounded-full bg-emerald-500 border-4 border-surface flex items-center justify-center"></span>
+                    <div class="flex items-center justify-between">
+                      <h4 class="text-xs font-bold text-on-surface">Step 5: Task-Specific Evaluation Rubric</h4>
+                      <span id="pipe-eval-time" class="text-[10px] font-mono text-on-surface-variant">0ms</span>
+                    </div>
+                    <div id="pipe-eval-rubrics" class="mt-2 grid grid-cols-2 gap-2 text-[11px]">
+                      <!-- Dynamic checkmark lists injected via JS -->
+                    </div>
+                    <div id="pipe-eval-feedback" class="text-xs text-rose-500 mt-2 font-medium hidden">
+                      Failures:
+                    </div>
+                  </div>
+
+                  <!-- Step 6: Conditional Refinement -->
+                  <div class="relative">
+                    <span id="pipe-ref-dot" class="absolute -left-[31px] top-0.5 w-4 h-4 rounded-full bg-emerald-500 border-4 border-surface flex items-center justify-center"></span>
+                    <div class="flex items-center justify-between">
+                      <h4 class="text-xs font-bold text-on-surface">Step 6: LLM Refinement Pass</h4>
+                      <span id="pipe-ref-time" class="text-[10px] font-mono text-on-surface-variant">0ms</span>
+                    </div>
+                    <div id="pipe-ref-details" class="text-xs text-on-surface-variant mt-1">
+                      No refinement required.
+                    </div>
+                  </div>
+
+                  <!-- Step 7: Target-AI Phrasing Adaptation -->
+                  <div class="relative">
+                    <span id="pipe-adapt-dot" class="absolute -left-[31px] top-0.5 w-4 h-4 rounded-full bg-emerald-500 border-4 border-surface flex items-center justify-center"></span>
+                    <div class="flex items-center justify-between">
+                      <h4 class="text-xs font-bold text-on-surface">Step 7: Target AI Phrasing Adaptation</h4>
+                      <span id="pipe-adapt-time" class="text-[10px] font-mono text-on-surface-variant">0ms</span>
+                    </div>
+                    <div id="pipe-adapt-details" class="text-xs text-on-surface-variant mt-1">
+                      Adapted final prompt.
+                    </div>
+                  </div>
+
+                </div>
+              </div>
+            </div>
+
+            <!-- "Why This Prompt Works" Accordion -->
+            <div class="card-layer-1 rounded-2xl overflow-hidden mt-6">
+              <button id="accordion-toggle-btn" class="w-full flex items-center justify-between p-4 bg-surface hover:bg-surface-container-low transition-colors text-left">
+                <div class="flex items-center gap-2">
+                  <span class="material-symbols-outlined text-[18px] text-on-surface-variant">check_circle</span>
+                  <h3 class="font-headline text-sm font-semibold text-on-surface">Prompt Engineering Rationale</h3>
+                </div>
+                <span id="accordion-icon" class="material-symbols-outlined text-[18px] text-on-surface-variant transition-transform duration-200">expand_more</span>
+              </button>
+
+              <div id="accordion-body" class="px-4 pb-4 pt-1 border-t border-outline-variant bg-surface hidden space-y-2.5">
+                <div id="why-it-works-list" class="space-y-2 pt-2">
+                  <!-- Injected via JS -->
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Right Column (4 cols): Configuration Metadata Side Panel -->
+          <div class="lg:col-span-4 space-y-4">
+            <aside class="card-layer-1 rounded-2xl p-5 md:p-6 sticky top-20 space-y-5">
+              <h3 class="font-headline text-sm font-semibold text-on-surface border-b border-outline-variant pb-3 flex items-center gap-2">
+                <span class="material-symbols-outlined text-[17px] text-on-surface-variant">tune</span> Details
+              </h3>
+
+              <div class="space-y-4 text-xs">
+                <!-- Target Model -->
+                <div class="flex items-start gap-3">
+                  <div class="p-1.5 rounded-lg bg-surface-container-low text-on-surface border border-outline-variant">
+                    <span class="material-symbols-outlined text-[18px]">smart_toy</span>
+                  </div>
+                  <div>
+                    <p class="text-on-surface-variant font-medium">Target AI</p>
+                    <p id="meta-target-ai" class="font-semibold text-on-surface text-sm">ChatGPT (GPT-4)</p>
+                  </div>
+                </div>
+
+                <!-- Tone -->
+                <div class="flex items-start gap-3">
+                  <div class="p-1.5 rounded-lg bg-surface-container-low text-on-surface border border-outline-variant">
+                    <span class="material-symbols-outlined text-[18px]">record_voice_over</span>
+                  </div>
+                  <div>
+                    <p class="text-on-surface-variant font-medium">Tone & Style</p>
+                    <span id="meta-tone" class="inline-block mt-0.5 px-2.5 py-0.5 rounded-md text-xs font-medium bg-surface-container-low border border-outline-variant text-on-surface">
+                      Professional
+                    </span>
+                  </div>
+                </div>
+
+                <!-- Length Focus -->
+                <div class="flex items-start gap-3">
+                  <div class="p-1.5 rounded-lg bg-surface-container-low text-on-surface border border-outline-variant">
+                    <span class="material-symbols-outlined text-[18px]">format_align_left</span>
+                  </div>
+                  <div>
+                    <p class="text-on-surface-variant font-medium">Length Focus</p>
+                    <span id="meta-style" class="inline-block mt-0.5 px-2.5 py-0.5 rounded-md text-xs font-medium bg-surface-container-low border border-outline-variant text-on-surface">
+                      Detailed
+                    </span>
+                  </div>
+                </div>
+
+                <!-- Tokens & Performance -->
+                <div class="pt-4 border-t border-outline-variant grid grid-cols-2 gap-2 text-center">
+                  <div class="p-2 rounded-lg bg-surface-container-low">
+                    <p class="text-[11px] text-on-surface-variant">Est. Tokens</p>
+                    <p id="meta-tokens" class="font-semibold font-mono text-xs text-on-surface">~185</p>
+                  </div>
+                  <div class="p-2 rounded-lg bg-surface-container-low">
+                    <p class="text-[11px] text-on-surface-variant">Latency</p>
+                    <p id="meta-time" class="font-semibold font-mono text-xs text-on-surface">1.2s</p>
+                  </div>
+                </div>
+              </div>
+
+              <!-- One-click test prompt simulator button -->
+              <div class="pt-2">
+                <button id="test-simulator-btn" class="btn-secondary w-full text-xs py-2 px-3 flex items-center justify-center gap-1.5">
+                  <span class="material-symbols-outlined text-[15px]">play_arrow</span> Test Simulation
+                </button>
+              </div>
+            </aside>
+          </div>
+
+        </div>
+      </div>
+
+    </section>
+
+    <!-- VIEW 2: HISTORY VIEW -->
+    <section id="view-history" class="view-section hidden space-y-6">
+      <div class="flex flex-col md:flex-row md:items-end justify-between gap-4 border-b border-outline-variant pb-6">
+        <div>
+          <h1 class="font-headline text-2xl md:text-3xl font-bold text-on-surface">Prompt History</h1>
+          <p class="text-xs text-on-surface-variant mt-1">Review, reuse, filter, and export previously generated prompts.</p>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2.5">
+          <!-- Search input -->
+          <div class="relative w-full sm:w-60">
+            <span class="material-symbols-outlined absolute left-2.5 top-1/2 -translate-y-1/2 text-on-surface-variant text-[16px]">search</span>
+            <input id="history-search-input" type="text" placeholder="Search prompts..." class="w-full pl-8 pr-3 py-1.5 text-xs bg-surface-container-low border border-outline-variant rounded-lg focus:outline-none focus:border-on-surface" />
+          </div>
+
+          <!-- Category filter -->
+          <select id="history-category-filter" class="text-xs bg-surface-container-low border border-outline-variant rounded-lg px-2.5 py-1.5 focus:outline-none focus:border-on-surface">
+            <option value="all">All Categories</option>
+            <option value="presentation">Presentation</option>
+            <option value="writing">Writing</option>
+            <option value="coding">Coding</option>
+            <option value="image">Image Generation</option>
+            <option value="marketing">Marketing</option>
+            <option value="research">Research</option>
+            <option value="data">Data Analysis</option>
+            <option value="general">General</option>
+          </select>
+
+          <!-- Export Button -->
+          <button id="history-export-btn" class="btn-secondary text-xs px-3 py-1.5 rounded-lg flex items-center gap-1">
+            <span class="material-symbols-outlined text-[15px]">download</span> Export JSON
+          </button>
+
+          <!-- Clear History Button -->
+          <button id="history-clear-btn" class="text-xs text-on-surface-variant hover:text-on-surface px-2 py-1.5 flex items-center gap-1 transition-colors">
+            <span class="material-symbols-outlined text-[15px]">delete_sweep</span> Clear All
+          </button>
+        </div>
+      </div>
+
+      <!-- History Grid -->
+      <div id="history-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+        <!-- History Cards dynamically rendered via JS -->
+      </div>
+
+      <!-- Empty State -->
+      <div id="history-empty-state" class="hidden text-center py-16 card-layer-1 rounded-2xl">
+        <span class="material-symbols-outlined text-3xl text-on-surface-variant mb-2">history</span>
+        <h3 class="font-headline text-base font-semibold text-on-surface">No prompts found</h3>
+        <p class="text-xs text-on-surface-variant mt-1">Try adjusting your search filter or craft your first prompt.</p>
+        <a href="#generate" data-tab="generate" class="btn-primary text-xs mt-4 inline-flex items-center gap-1.5">
+          <span class="material-symbols-outlined text-[15px]">auto_awesome</span> Generate Now
+        </a>
+      </div>
+    </section>
+
+    <!-- VIEW 3: TEMPLATES LIBRARY -->
+    <section id="view-library" class="view-section hidden space-y-6">
+      <div class="border-b border-outline-variant pb-6">
+        <h1 class="font-headline text-2xl md:text-3xl font-bold text-on-surface">Prompt Library</h1>
+        <p class="text-xs text-on-surface-variant mt-1">Curated, minimal prompt architectures ready for instant generation.</p>
+      </div>
+
+      <div id="library-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+        <!-- Templates dynamically populated via JS -->
+      </div>
+    </section>
+
+    <!-- VIEW 4: SETTINGS & PREFERENCES -->
+    <section id="view-settings" class="view-section hidden space-y-8">
+      <div class="space-y-1 border-b border-outline-variant pb-6">
+        <h1 class="font-headline text-2xl md:text-3xl font-bold text-on-background">Preferences & Settings</h1>
+        <p class="text-xs text-on-surface-variant max-w-2xl">Manage profile defaults, AI model preferences, and custom API connections.</p>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+        
+        <!-- Left Sidebar Navigation for Settings -->
+        <div class="space-y-2">
+          <nav class="space-y-1">
+            <button class="settings-tab-btn w-full text-left px-4 py-2.5 rounded-xl font-medium text-xs bg-surface-container-low text-on-surface border-l-2 border-on-surface">
+              Profile & Account
+            </button>
+            <button class="settings-tab-btn w-full text-left px-4 py-2.5 rounded-xl font-medium text-xs text-on-surface-variant hover:bg-surface-container-low">
+              Generation Defaults
+            </button>
+            <button class="settings-tab-btn w-full text-left px-4 py-2.5 rounded-xl font-medium text-xs text-on-surface-variant hover:bg-surface-container-low">
+              API Keys & Integrations
+            </button>
+          </nav>
+        </div>
+
+        <!-- Right Settings Forms Container -->
+        <div class="lg:col-span-2 space-y-6">
+          
+          <!-- Section 1: Profile -->
+          <div class="card-layer-1 rounded-2xl p-5 md:p-7 space-y-5">
+            <h2 class="font-headline text-base font-semibold text-on-background">Profile Information</h2>
+            
+            <div class="flex items-center gap-4">
+              <div class="relative">
+                <img id="settings-avatar-preview" src="https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=256&auto=format&fit=crop&q=80" alt="Profile avatar" class="w-16 h-16 rounded-full object-cover border border-outline-variant" />
+                <button id="change-avatar-btn" class="absolute bottom-0 right-0 p-1 rounded-full bg-surface border border-outline-variant shadow-sm hover:text-on-surface transition-colors" title="Change Avatar">
+                  <span class="material-symbols-outlined text-[14px]">edit</span>
+                </button>
+              </div>
+              <div>
+                <h3 class="font-medium text-sm text-on-background">Profile Avatar</h3>
+                <p class="text-xs text-on-surface-variant mt-0.5">Recommended square JPG or PNG.</p>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div>
+                <label class="block text-xs font-medium text-on-surface-variant uppercase mb-1.5">Full Name</label>
+                <input id="settings-name" type="text" value="Jane Doe" class="w-full bg-surface-container-low border border-outline-variant rounded-lg px-3 py-2 text-xs text-on-background focus:outline-none focus:border-on-surface" />
+              </div>
+              <div>
+                <label class="block text-xs font-medium text-on-surface-variant uppercase mb-1.5">Email Address</label>
+                <input id="settings-email" type="email" value="jane.doe@example.com" class="w-full bg-surface-container-low border border-outline-variant rounded-lg px-3 py-2 text-xs text-on-background focus:outline-none focus:border-on-surface" />
+              </div>
+            </div>
+          </div>
+
+          <!-- Section 2: Generation Defaults -->
+          <div class="card-layer-1 rounded-2xl p-5 md:p-7 space-y-5">
+            <h2 class="font-headline text-base font-semibold text-on-background">Generation Defaults</h2>
+
+            <!-- Default Output Style Switch -->
+            <div class="flex items-center justify-between py-2 border-b border-outline-variant">
+              <div>
+                <h3 class="font-medium text-xs text-on-background">Preferred Output Depth</h3>
+                <p class="text-[11px] text-on-surface-variant mt-0.5">Toggle concise prompts vs. highly detailed structures.</p>
+              </div>
+              <div class="flex items-center gap-3">
+                <span class="text-xs text-on-surface-variant">Concise</span>
+                <label class="relative inline-flex items-center cursor-pointer">
+                  <input type="checkbox" id="settings-style-toggle" class="sr-only peer" checked>
+                  <div class="w-9 h-5 bg-surface-container-high peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-on-background"></div>
+                </label>
+                <span class="text-xs font-medium text-on-surface">Detailed</span>
+              </div>
+            </div>
+
+            <!-- Default Model Selector -->
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 py-2 border-b border-outline-variant">
+              <div>
+                <h3 class="font-medium text-xs text-on-background">Default Target Model</h3>
+                <p class="text-[11px] text-on-surface-variant mt-0.5">Select the default model prompt synthesizer target.</p>
+              </div>
+              <select id="settings-default-ai" class="bg-surface-container-low border border-outline-variant rounded-lg px-3 py-1.5 text-xs text-on-background focus:outline-none focus:border-on-surface">
+                <option value="gpt4">ChatGPT (GPT-4o)</option>
+                <option value="claude">Claude 3.5 Sonnet</option>
+                <option value="gemini">Gemini 1.5 Pro</option>
+                <option value="gamma">Gamma (Presentations)</option>
+                <option value="midjourney">Midjourney v6</option>
+                <option value="dalle">DALL·E 3</option>
+                <option value="deepseek">DeepSeek R1 / V3</option>
+              </select>
+            </div>
+
+            <!-- Auto Copy to Clipboard -->
+            <div class="flex items-center justify-between py-2">
+              <div>
+                <h3 class="font-medium text-xs text-on-background">Auto-Copy on Generation</h3>
+                <p class="text-[11px] text-on-surface-variant mt-0.5">Automatically copy newly crafted prompts to clipboard.</p>
+              </div>
+              <label class="relative inline-flex items-center cursor-pointer">
+                <input type="checkbox" id="settings-autocopy" class="sr-only peer">
+                <div class="w-9 h-5 bg-surface-container-high peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-on-background"></div>
+              </label>
+            </div>
+          </div>
+
+          <!-- Section 3: Background Settings -->
+          <div class="card-layer-1 rounded-2xl p-5 md:p-7 space-y-5">
+            <div class="flex items-center justify-between">
+              <div>
+                <h2 class="font-headline text-base font-semibold text-on-background flex items-center gap-2">
+                  <span class="material-symbols-outlined text-[18px] text-on-surface-variant">grain</span>
+                  Subtle Ambient Canvas
+                </h2>
+                <p class="text-xs text-on-surface-variant mt-0.5">Lightweight monochrome background interaction rendered behind Minimal.</p>
+              </div>
+            </div>
+
+            <!-- Presets -->
+            <div class="space-y-2">
+              <label class="block text-xs font-medium text-on-surface-variant uppercase">Background Style</label>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <button type="button" id="ripple-preset-default" class="p-3 rounded-xl border border-on-surface bg-surface-container-low text-left transition-all">
+                  <div class="flex items-center gap-2 font-medium text-xs text-on-surface">
+                    <span class="material-symbols-outlined text-[15px] text-on-surface">filter_b_and_w</span>
+                    Minimal Monochrome
+                  </div>
+                  <p class="text-[11px] text-on-surface-variant mt-0.5">Subtle neutral liquid shader</p>
+                </button>
+
+                <button type="button" id="ripple-preset-grayscale" class="p-3 rounded-xl border border-outline-variant hover:border-on-surface bg-surface-container-low text-left transition-all">
+                  <div class="flex items-center gap-2 font-medium text-xs text-on-surface">
+                    <span class="material-symbols-outlined text-[15px] text-on-surface-variant">blur_on</span>
+                    Ultra-Light Diffusion
+                  </div>
+                  <p class="text-[11px] text-on-surface-variant mt-0.5">Minimal displacement intensity</p>
+                </button>
+              </div>
+            </div>
+
+            <!-- Parameters Grid -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2">
+              <div class="sm:col-span-2 hidden">
+                <input id="ripple-src-input" type="text" value="/hero.jpg" />
+                <button type="button" id="ripple-reload-img-btn"></button>
+              </div>
+
+              <div>
+                <label class="block text-xs font-medium text-on-surface-variant uppercase mb-1 flex items-center justify-between">
+                  <span>Brush Radius</span>
+                  <span id="ripple-brush-val" class="font-mono text-[11px] text-on-surface">150px</span>
+                </label>
+                <input id="ripple-brush-slider" type="range" min="50" max="300" step="5" value="150" class="w-full accent-neutral-800 dark:accent-neutral-200" />
+              </div>
+
+              <div>
+                <label class="block text-xs font-medium text-on-surface-variant uppercase mb-1 flex items-center justify-between">
+                  <span>Strength</span>
+                  <span id="ripple-strength-val" class="font-mono text-[11px] text-on-surface">0.20</span>
+                </label>
+                <input id="ripple-strength-slider" type="range" min="0.05" max="0.8" step="0.01" value="0.20" class="w-full accent-neutral-800 dark:accent-neutral-200" />
+              </div>
+
+              <div class="hidden">
+                <input id="ripple-swirl-slider" type="range" value="1.0" />
+                <span id="ripple-swirl-val">1.0</span>
+                <input id="ripple-rings-slider" type="range" value="4" />
+                <span id="ripple-rings-val">4</span>
+                <input type="checkbox" id="ripple-grayscale-toggle" checked />
+              </div>
+            </div>
+          </div>
+
+          <!-- Section 4: Environment Config -->
+          <div class="card-layer-1 rounded-2xl p-5 md:p-7 space-y-5">
+            <div class="flex items-center justify-between">
+              <div>
+                <h2 class="font-headline text-base font-semibold text-on-background">Server Gemini API Key</h2>
+                <p class="text-xs text-on-surface-variant mt-0.5">All Gemini API calls are securely executed server-side. The API key is stored only in the server environment.</p>
+              </div>
+              <span class="px-2.5 py-0.5 rounded-full text-xs font-medium bg-surface-container-low text-on-surface border border-outline-variant">
+                Secure
+              </span>
+            </div>
+
+            <div class="space-y-2 p-3 bg-surface-container-low border border-outline-variant rounded-xl text-xs space-y-1 text-on-surface-variant">
+              <p class="font-medium text-on-surface">Configuration Instructions:</p>
+              <p>1. Copy `.env.example` to `.env` in the project root.</p>
+              <p>2. Add your key: <code class="font-mono text-on-surface bg-surface border border-outline-variant px-1 rounded">GEMINI_API_KEY=your_key_here</code>.</p>
+              <p>3. Restart the dev server.</p>
+              <p class="mt-2 text-[11px]">For production, add <code class="font-mono bg-surface border border-outline-variant px-1 rounded">GEMINI_API_KEY</code> as an environment variable in your Vercel project dashboard.</p>
+            </div>
+
+            <!-- Stubs for backward compatibility with settings forms -->
+            <div class="hidden">
+              <input id="settings-api-key" type="password" value="" />
+            </div>
+
+            <!-- Save Settings Button -->
+            <div class="flex justify-end pt-4 border-t border-outline-variant">
+              <button id="save-settings-btn" class="btn-primary text-xs px-5 py-2 rounded-lg">
+                Save Preferences
+              </button>
+            </div>
+          </div>
+
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ================= REFINE PROMPT MODAL ================= -->
+  <div id="refine-modal" class="fixed inset-0 bg-black/50 backdrop-blur-xs z-50 flex items-center justify-center p-4 hidden">
+    <div class="bg-surface border border-outline-variant rounded-2xl max-w-xl w-full p-6 shadow-xl space-y-4">
+      <div class="flex items-center justify-between border-b border-outline-variant pb-3">
+        <div class="flex items-center gap-2">
+          <span class="material-symbols-outlined text-[18px] text-on-surface">tune</span>
+          <h3 class="font-headline text-base font-semibold text-on-surface">Refine Prompt</h3>
+        </div>
+        <button id="close-refine-modal-btn" class="text-on-surface-variant hover:text-on-surface p-1">
+          <span class="material-symbols-outlined text-[18px]">close</span>
+        </button>
+      </div>
+
+      <p class="text-xs text-on-surface-variant">Select a refinement directive to inject specialized structural constraints:</p>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+        <button class="refine-option-btn text-xs text-left p-3 rounded-xl border border-outline-variant hover:border-on-surface bg-surface-container-low transition-all flex items-start gap-2" data-modifier="ADD_EDGE_CASES">
+          <span class="material-symbols-outlined text-[17px] text-on-surface-variant mt-0.5">security</span>
+          <div>
+            <strong class="block text-on-surface font-medium">Add Edge Cases</strong>
+            <span class="text-on-surface-variant text-[11px]">Enforces boundaries & error handling</span>
+          </div>
+        </button>
+
+        <button class="refine-option-btn text-xs text-left p-3 rounded-xl border border-outline-variant hover:border-on-surface bg-surface-container-low transition-all flex items-start gap-2" data-modifier="MAKE_CONCISE">
+          <span class="material-symbols-outlined text-[17px] text-on-surface-variant mt-0.5">compress</span>
+          <div>
+            <strong class="block text-on-surface font-medium">Make Ultra-Concise</strong>
+            <span class="text-on-surface-variant text-[11px]">Strips unnecessary narrative filler</span>
+          </div>
+        </button>
+
+        <button class="refine-option-btn text-xs text-left p-3 rounded-xl border border-outline-variant hover:border-on-surface bg-surface-container-low transition-all flex items-start gap-2" data-modifier="REQUIRE_JSON">
+          <span class="material-symbols-outlined text-[17px] text-on-surface-variant mt-0.5">data_object</span>
+          <div>
+            <strong class="block text-on-surface font-medium">Strict JSON Schema</strong>
+            <span class="text-on-surface-variant text-[11px]">Requires structured JSON payload</span>
+          </div>
+        </button>
+
+        <button class="refine-option-btn text-xs text-left p-3 rounded-xl border border-outline-variant hover:border-on-surface bg-surface-container-low transition-all flex items-start gap-2" data-modifier="STEP_BY_STEP">
+          <span class="material-symbols-outlined text-[17px] text-on-surface-variant mt-0.5">format_list_numbered</span>
+          <div>
+            <strong class="block text-on-surface font-medium">Step-by-Step Logic</strong>
+            <span class="text-on-surface-variant text-[11px]">Enforces reasoning verification</span>
+          </div>
+        </button>
+      </div>
+
+      <div class="space-y-1.5 pt-1">
+        <label class="block text-xs font-medium text-on-surface-variant">Or custom refinement instruction:</label>
+        <input id="custom-refine-input" type="text" placeholder="e.g. Add TypeScript interfaces and unit test mocks" class="w-full bg-surface-container-low border border-outline-variant rounded-lg px-3 py-2 text-xs text-on-background focus:outline-none focus:border-on-surface" />
+      </div>
+
+      <div class="flex justify-end gap-2 pt-2">
+        <button id="cancel-refine-btn" class="btn-secondary text-xs px-3.5 py-1.5 rounded-lg">Cancel</button>
+        <button id="apply-refine-btn" class="btn-primary text-xs px-4 py-1.5 rounded-lg">Apply</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= SIMULATOR TEST MODAL ================= -->
+  <div id="simulator-modal" class="fixed inset-0 bg-black/50 backdrop-blur-xs z-50 flex items-center justify-center p-4 hidden">
+    <div class="bg-surface border border-outline-variant rounded-2xl max-w-2xl w-full p-6 shadow-xl space-y-4">
+      <div class="flex items-center justify-between border-b border-outline-variant pb-3">
+        <div class="flex items-center gap-2">
+          <span class="material-symbols-outlined text-[18px] text-on-surface">play_circle</span>
+          <h3 class="font-headline text-base font-semibold text-on-surface">Prompt Simulation</h3>
+        </div>
+        <button id="close-simulator-modal-btn" class="text-on-surface-variant hover:text-on-surface p-1">
+          <span class="material-symbols-outlined text-[18px]">close</span>
+        </button>
+      </div>
+
+      <div class="p-2.5 bg-surface-container-low border border-outline-variant rounded-lg text-xs font-mono">
+        <p class="text-on-surface-variant">Simulated response from <strong id="sim-model-name" class="text-on-surface">ChatGPT (GPT-4o)</strong>:</p>
+      </div>
+
+      <div id="simulator-output-box" class="p-4 bg-surface-container-low border border-outline-variant text-on-surface rounded-xl font-mono text-xs leading-relaxed max-h-80 overflow-y-auto whitespace-pre-wrap"></div>
+
+      <div class="flex justify-end">
+        <button id="dismiss-simulator-btn" class="btn-secondary text-xs px-4 py-1.5 rounded-lg">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= FOOTER ================= -->
+  <footer class="bg-surface border-t border-outline-variant mt-auto py-6 transition-colors">
+    <div class="max-w-[1200px] mx-auto px-4 md:px-8 flex flex-col md:flex-row justify-between items-center gap-4 text-xs text-on-surface-variant">
+      <div class="flex items-center gap-2.5">
+        <span class="font-headline font-bold text-sm text-on-surface">Minimal</span>
+        <span>•</span>
+        <span>© 2026 Minimal AI Prompt Generator</span>
+      </div>
+
+      <div class="flex items-center gap-5">
+        <a href="#generate" data-tab="generate" class="hover:text-on-surface transition-colors">Generator</a>
+        <a href="#history" data-tab="history" class="hover:text-on-surface transition-colors">History</a>
+        <a href="#library" data-tab="library" class="hover:text-on-surface transition-colors">Library</a>
+        <a href="#settings" data-tab="settings" class="hover:text-on-surface transition-colors">Preferences</a>
+      </div>
+    </div>
+  </footer>
+
+  <!-- Toast Notification Container -->
+  <div id="toast-container"></div>
+
+  <!-- App Script -->
+  <script type="module" src="./src/app.js"></script>
+</body>
+</html>
