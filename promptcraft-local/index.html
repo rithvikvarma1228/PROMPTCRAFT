@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PromptCraft · Studio</title>
+<style>
+*{box-sizing:border-box}body{margin:0;color:#201e34;font:15px system-ui;background:radial-gradient(ellipse at 70% 15%,#efeaff,transparent 55%),#f7f8fc;min-height:100vh}
+header{background:#ffffffea;border-bottom:1px solid #e6e5ed}nav,main{width:min(1120px,92%);margin:auto}nav,.row,button,.brand,h2{display:flex;align-items:center;gap:10px}nav{height:74px}.brand{font-size:21px;letter-spacing:-1px;font-weight:750;margin-right:auto}.row{justify-content:space-between}
+button,select,textarea{font:inherit;color:inherit;border-radius:10px;background:white;border:1px solid #dedde8;padding:12px}button{cursor:pointer;font-size:14px;font-weight:600;justify-content:center;padding:10px 15px}button:hover{background:#f2efff;color:#603add}button:disabled{opacity:.45;cursor:default}nav button{border:0;background:transparent;color:#646278}.active{color:#6341d9;background:#f0edff}
+main{padding:46px 0}h1{font-size:clamp(32px,4vw,46px);letter-spacing:-2px;margin:0 0 8px;line-height:1.15}h1 span{color:#6945e6}p,small{color:#706f84;line-height:1.6}p{margin:0 0 30px;font-size:16px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:22px}section{background:white;border:1px solid #e5e3ee;box-shadow:0 6px 24px #33256807;border-radius:20px;padding:26px;display:flex;flex-direction:column;min-width:0}
+h2{margin:0;font-size:19px;letter-spacing:-.5px}svg{flex:none}h2 svg{color:#7352ec}label,.label{font-size:14px;font-weight:600;display:block;margin:22px 0 9px}
+textarea{resize:vertical;line-height:1.6;width:100%;padding:15px;display:block}textarea:focus,select:focus{outline:2px solid #aa98ff}textarea::placeholder{color:#9694a6}.examples{display:flex;gap:6px;margin-top:10px;flex-wrap:wrap}.examples button{padding:6px 10px;font-size:12px;color:#60577e;background:#f8f7fc;border-color:#eeebf6;border-radius:20px}
+select{width:100%;display:block;margin-top:9px;font-weight:400}.pair{display:grid;grid-template-columns:1fr 1fr;gap:14px}.pair label{margin-bottom:0}.segments{display:flex;border-radius:11px;background:#f3f3f8;padding:4px}.segments button{flex:1;border:none;background:transparent;color:#68667a;padding:9px 4px}.segments .active{color:#603ade;background:white;box-shadow:0 1px 5px #33256820;border-radius:8px}
+.primary{background:linear-gradient(105deg,#7555ef,#6034db);color:white;border:none;padding:15px;font-size:16px;box-shadow:0 4px 12px #673ae42b}.primary:hover{background:#5930ca;color:white}
+.toggle{display:flex;align-items:center;gap:8px;margin:21px 0}input{accent-color:#6945e6;width:17px;height:17px;margin:0}.toggle small{margin-left:auto;font-weight:400}
+#empty{flex:1;display:grid;place-content:center;text-align:center;background:radial-gradient(#dfdaef .8px,transparent 1px) center/17px 17px,#fbfaff;border:1px dashed #ded9f3;border-radius:14px;margin:22px 0;padding:22px}#empty svg{margin:0 auto 12px}#empty strong{font-size:18px;letter-spacing:-.5px}#empty p{margin:8px auto;max-width:285px;font-size:14px}
+#result{flex:1;margin:20px 0;min-height:300px;background:#fcfbff}.actions button{flex:1}.actions button:last-child{color:#653fda;background:#f2efff;border-color:#e4dfff}#status{margin-top:10px;color:#6544c2}#status:empty{display:none}[hidden]{display:none!important}#list section{margin:14px 0;gap:14px}pre{white-space:pre-wrap;overflow-wrap:anywhere;font:inherit;line-height:1.6}
+@media(max-width:760px){.grid{grid-template-columns:1fr}section{padding:18px}nav button{padding:9px 6px;font-size:13px}.brand{font-size:18px;gap:5px}main{padding:30px 0}nav{gap:4px}#empty{min-height:320px}}
+#reviews{margin:0 0 16px;background:#f6f4ff;padding:12px;border-radius:12px;font-size:13px;line-height:1.6;overflow-wrap:anywhere}
+summary{cursor:pointer;color:#5934bf;font-weight:650}article{border-top:1px solid #ded9f3;margin-top:12px;padding-top:12px}article span{display:inline-block;margin:4px 9px 4px 0;color:#177252}.fail{color:#a23a25}article details{margin-top:5px}#meta{font-size:11px;text-align:right}.toggle{flex-wrap:wrap}
+</style>
+<header><nav><div class="brand"><svg width="34" height="36" viewBox="0 0 34 36" fill="#6945e6"><path d="M17 1 34 10 17 19 0 10Z"/><path d="M0 17 5 14.4 17 21 29 14.4 34 17 17 26Z" opacity=".75"/><path d="M0 24 5 21.4 17 28 29 21.4 34 24 17 33Z" opacity=".5"/></svg>PromptCraft</div><button id="studio" class="active">Studio</button><button id="library">Library</button></nav></header>
+<main id="editor">
+<h1>Craft your <span>prompt.</span></h1><p>Turn a rough idea into a structured prompt for your favorite AI.</p>
+<div class="grid"><section>
+<h2><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h5m4 0h9M3 17h10m4 0h4"/><circle cx="10" cy="6" r="2.5"/><circle cx="15" cy="17" r="2.5"/></svg>Prompt settings</h2>
+<div class="row"><label for="idea">Your idea</label><small id="count">0 / 4000</small></div>
+<textarea id="idea" rows="4" maxlength="4000" placeholder="Describe what you want AI to do…"></textarea>
+<div class="examples"><button>Build an app</button><button>Write a blog</button><button>Create an image</button></div>
+<div class="pair"><label>Category<select id="category"></select></label><label>Target AI<select id="target"></select></label></div>
+<div class="label">Detail level</div><div class="segments"><button>Concise</button><button class="active">Balanced</button><button>Detailed</button></div>
+<label class="toggle"><input type="checkbox" id="ai">Review &amp; refine with AI <small>Requires Ollama</small></label>
+<button class="primary" id="generate"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><path d="M10 4Q10 13 1 13Q10 13 10 22Q10 13 19 13Q10 13 10 4ZM19 1v8M15 5h8"/></svg><span id="caption">Generate prompt</span></button>
+</section>
+<section><div class="row"><h2><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M5 3h10l4 4v14H5ZM14 3v5h5M8 12h8M8 16h6"/></svg>Generated prompt</h2><small id="meta"></small></div>
+<small id="status" role="status"></small>
+<div id="empty">
+<svg width="160" height="140" viewBox="0 0 160 140"><circle cx="79" cy="74" r="59" fill="#efebff"/>
+<g stroke-width="1.5"><rect x="44" y="28" width="72" height="95" rx="10" fill="#cabeff" stroke="#ac99ff" transform="rotate(-13 80 76)"/>
+<g transform="rotate(9 83 71)"><rect x="49" y="21" width="72" height="95" rx="10" fill="white" stroke="#886bf1"/><path d="M64 43h24m-24 14h42m-42 12h37m-37 12h42m-42 12h22" stroke="#cebefc" stroke-width="5" stroke-linecap="round"/></g></g>
+<path fill="#754fe8" d="M119 5Q121 27 140 28Q120 31 119 51Q116 31 97 28Q116 27 119 5M34 78Q36 91 47 92Q36 94 34 106Q32 94 21 92Q32 91 34 78"/><path d="M137 50v14m-7-7h14M29 27v10m-5-5h10" stroke="#a083ff" stroke-width="3" stroke-linecap="round"/></svg>
+<strong>Your prompt will appear here</strong><p>Enter your idea and choose your settings, then click Generate prompt.</p></div>
+<textarea id="result" aria-label="Editable prompt" hidden></textarea>
+<details id="reviews" hidden></details><div class="row actions"><button id="save" disabled>Save to library</button><button id="copy" disabled>Copy prompt</button></div></section></div></main>
+<main id="saved" hidden><h1>Library</h1><p>Prompts saved in this browser.</p><div id="list"></div></main>
+<script>
+const $=id=>document.getElementById(id), buttons=s=>document.querySelectorAll(s+' button')
+const examples=['Build a habit tracker app with weekly streaks and offline storage.','Write a blog post about budgeting for first-year college students.','Create a night photograph of a bookstore in the rain.']
+buttons('.examples').forEach((b,i)=>b.onclick=()=>{$('idea').value=examples[i];$('idea').oninput()})
+$('idea').oninput=()=>$('count').textContent=$('idea').value.length+' / 4000'
+buttons('.segments').forEach(b=>b.onclick=()=>buttons('.segments').forEach(x=>x.classList.toggle('active',b===x)))
+const statusText=t=>$('status').textContent=t
+fetch('/options').then(r=>r.json()).then(o=>{
+for(const c of o.categories)$('category').add(new Option(c))
+for(const t of o.targets)$('target').add(new Option(t))
+}).catch(()=>statusText('Start the PromptCraft server and reload.'))
+$('result').oninput=()=>{$('reviews').hidden=true;$('copy').disabled=$('save').disabled=!$('result').value.trim()}
+function historyPanel(data){
+ const panel=$('reviews')
+ panel.replaceChildren()
+ panel.hidden=!data.reviews?.length
+ if(panel.hidden)return
+ const selected=data.reviews[data.selected]
+ const summary=document.createElement('summary')
+ summary.textContent='AI review · '+selected.score+'/5 checks passed · '+data.reviews.length+' draft'+(data.reviews.length===1?'':'s')
+ panel.append(summary)
+ const note=document.createElement('small')
+ note.textContent='The same local model writes and reviews revisions. Check its judgments against your original idea.'
+ panel.append(note)
+ const names=['Intent','Specificity','Deliverable','Detail','Consistency']
+ const keys=['preserves_intent','specific_guidance','clear_deliverable','appropriate_detail','consistent']
+ data.reviews.forEach((r,i)=>{
+  const box=document.createElement('article')
+  const title=document.createElement('strong')
+  title.textContent='Draft '+(i+1)+' · '+r.score+'/5'+(i===data.selected?' · Selected':'')
+  const checks=document.createElement('div')
+  keys.forEach((key,j)=>{
+   const span=document.createElement('span')
+   span.textContent=(r.checks[key]?'✓ ':'✕ ')+names[j]
+   if(!r.checks[key])span.className='fail'
+   checks.append(span)
+  })
+  const feedback=document.createElement('div')
+  feedback.textContent=r.feedback
+  const detail=document.createElement('details')
+  detail.innerHTML='<summary>Read draft</summary><pre></pre>'
+  detail.lastChild.textContent=r.prompt
+  box.append(title,checks,feedback,detail)
+  panel.append(box)
+ })
+}
+function show(prompt,meta,data={}){
+$('empty').hidden=true;$('result').hidden=false;$('result').value=prompt;$('meta').textContent=meta;$('result').oninput();historyPanel(data)
+}
+$('generate').onclick=async()=>{
+const idea=$('idea').value.trim()
+if(!idea){$('idea').focus();return statusText('Enter an idea first.')}
+$('generate').disabled=true;$('caption').textContent='Generating…';statusText('')
+try{
+const body={idea,category:$('category').value,target:$('target').value,detail:document.querySelector('.segments .active').textContent,ai:$('ai').checked}
+if(body.ai)statusText('Reviewing locally with Ollama. Up to two rewrites may take a few minutes.')
+const r=await fetch('/generate',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)})
+if(!r.ok)throw Error()
+const data=await r.json()
+show(data.prompt,data.category+' · '+data.engine,data);statusText(data.notice)
+if(innerWidth<761)$('meta').scrollIntoView({behavior:'smooth'})
+}catch{statusText('Generation failed. Check the server and retry.')}
+finally{$('generate').disabled=false;$('caption').textContent='Generate prompt'}
+}
+$('copy').onclick=async()=>{try{await navigator.clipboard.writeText($('result').value);statusText('Copied to clipboard.')}catch{$('result').select();statusText('Text selected. Use your keyboard to copy.')}}
+const read=()=>JSON.parse(localStorage.getItem('craft-v1')||'[]')
+const write=a=>localStorage.setItem('craft-v1',JSON.stringify(a))
+$('save').onclick=()=>{try{const a=read();a.unshift({prompt:$('result').value,meta:$('meta').textContent});write(a);statusText('Saved to library.')}catch{statusText('Browser storage unavailable. Copy your prompt instead.')}}
+function view(lib){$('editor').hidden=lib;$('saved').hidden=!lib;$('studio').classList.toggle('active',!lib);$('library').classList.toggle('active',lib)}
+$('studio').onclick=()=>view(false)
+$('library').onclick=()=>{
+view(true)
+const list=$('list')
+try{
+const a=read();list.textContent=a.length?'':'No saved prompts yet.'
+a.forEach((item,i)=>{
+const card=document.createElement('section')
+card.innerHTML='<strong></strong><pre></pre><div class="row"><button>Open in studio</button><button>Delete</button></div>'
+card.children[0].textContent=item.meta;card.children[1].textContent=item.prompt
+const [open,del]=card.querySelectorAll('button')
+open.onclick=()=>{show(item.prompt,item.meta);view(false);statusText('Opened saved output for editing.')}
+del.onclick=()=>{if(confirm('Delete this prompt?')){a.splice(i,1);write(a);$('library').click()}}
+list.append(card)
+})
+}catch{list.textContent='Browser storage unavailable.'}
+}
+</script></html>
