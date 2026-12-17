@@ -17,6 +17,7 @@ select{width:100%;display:block;margin-top:9px;font-weight:400}.pair{display:gri
 @media(max-width:760px){.grid{grid-template-columns:1fr}section{padding:18px}nav button{padding:9px 6px;font-size:13px}.brand{font-size:18px;gap:5px}main{padding:30px 0}nav{gap:4px}#empty{min-height:320px}}
 #reviews{margin:0 0 16px;background:#f6f4ff;padding:12px;border-radius:12px;font-size:13px;line-height:1.6;overflow-wrap:anywhere}
 summary{cursor:pointer;color:#5934bf;font-weight:650}article{border-top:1px solid #ded9f3;margin-top:12px;padding-top:12px}article span{display:inline-block;margin:4px 9px 4px 0;color:#177252}.fail{color:#a23a25}article details{margin-top:5px}#meta{font-size:11px;text-align:right}.toggle{flex-wrap:wrap}
+#progress:not(:empty){margin-top:14px;font-size:14px;color:#603ade}#trail{font-size:12px;margin-top:5px}#questions{padding:14px;background:#f5f2ff;border-radius:12px;margin-top:10px}#questions label{margin-top:0}#proceed{margin-top:8px}#stop{padding:5px 12px;color:#933347}#stop[hidden]{display:none}
 </style>
 <header><nav><div class="brand"><svg width="34" height="36" viewBox="0 0 34 36" fill="#6945e6"><path d="M17 1 34 10 17 19 0 10Z"/><path d="M0 17 5 14.4 17 21 29 14.4 34 17 17 26Z" opacity=".75"/><path d="M0 24 5 21.4 17 28 29 21.4 34 24 17 33Z" opacity=".5"/></svg>PromptCraft</div><button id="studio" class="active">Studio</button><button id="library">Library</button></nav></header>
 <main id="editor">
@@ -28,10 +29,15 @@ summary{cursor:pointer;color:#5934bf;font-weight:650}article{border-top:1px soli
 <div class="examples"><button>Build an app</button><button>Write a blog</button><button>Create an image</button></div>
 <div class="pair"><label>Category<select id="category"></select></label><label>Target AI<select id="target"></select></label></div>
 <div class="label">Detail level</div><div class="segments"><button>Concise</button><button class="active">Balanced</button><button>Detailed</button></div>
-<label class="toggle"><input type="checkbox" id="ai">Review &amp; refine with AI <small>Requires Ollama</small></label>
+<label class="toggle"><input type="checkbox" id="ai">Run six AI agents <small>Requires Ollama</small></label>
 <button class="primary" id="generate"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><path d="M10 4Q10 13 1 13Q10 13 10 22Q10 13 19 13Q10 13 10 4ZM19 1v8M15 5h8"/></svg><span id="caption">Generate prompt</span></button>
 </section>
 <section><div class="row"><h2><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M5 3h10l4 4v14H5ZM14 3v5h5M8 12h8M8 16h6"/></svg>Generated prompt</h2><small id="meta"></small></div>
+<div class="row"><strong id="progress" role="status"></strong><button hidden id="stop">Stop</button></div>
+<small id="trail"></small>
+<div id="questions" hidden><label for="answer" id="question"></label>
+<textarea id="answer" rows="2" maxlength="1200" placeholder="Add details or leave blank to skip"></textarea>
+<button id="proceed">Continue</button></div>
 <small id="status" role="status"></small>
 <div id="empty">
 <svg width="160" height="140" viewBox="0 0 160 140"><circle cx="79" cy="74" r="59" fill="#efebff"/>
@@ -61,7 +67,7 @@ function historyPanel(data){
  if(panel.hidden)return
  const selected=data.reviews[data.selected]
  const summary=document.createElement('summary')
- summary.textContent='AI review · '+selected.score+'/5 checks passed · '+data.reviews.length+' draft'+(data.reviews.length===1?'':'s')
+ summary.textContent='AI review · '+(selected?selected.score+'/5 checks passed':'Template retained')+' · '+data.reviews.length+' draft'+(data.reviews.length===1?'':'s')
  panel.append(summary)
  const note=document.createElement('small')
  note.textContent='The same local model writes and reviews revisions. Check its judgments against your original idea.'
@@ -91,20 +97,87 @@ function historyPanel(data){
 function show(prompt,meta,data={}){
 $('empty').hidden=true;$('result').hidden=false;$('result').value=prompt;$('meta').textContent=meta;$('result').oninput();historyPanel(data)
 }
-$('generate').onclick=async()=>{
-const idea=$('idea').value.trim()
-if(!idea){$('idea').focus();return statusText('Enter an idea first.')}
-$('generate').disabled=true;$('caption').textContent='Generating…';statusText('')
-try{
-const body={idea,category:$('category').value,target:$('target').value,detail:document.querySelector('.segments .active').textContent,ai:$('ai').checked}
-if(body.ai)statusText('Reviewing locally with Ollama. Up to two rewrites may take a few minutes.')
-const r=await fetch('/generate',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)})
-if(!r.ok)throw Error()
-const data=await r.json()
-show(data.prompt,data.category+' · '+data.engine,data);statusText(data.notice)
-if(innerWidth<761)$('meta').scrollIntoView({behavior:'smooth'})
-}catch{statusText('Generation failed. Check the server and retry.')}
-finally{$('generate').disabled=false;$('caption').textContent='Generate prompt'}
+let pending=null
+function busy(active){
+ for(const el of document.querySelectorAll('.grid section:first-child button,select,#idea,#ai,#library'))el.disabled=active
+ $('stop').hidden=!active
+ $('result').readOnly=active
+ $('caption').textContent=active?'Working…':'Generate prompt'
+}
+function resetQuestions(){
+ pending=null
+ $('questions').hidden=true
+ $('answer').value=''
+}
+document.querySelector('section').addEventListener('input',resetQuestions)
+document.querySelector('section').addEventListener('click',e=>{
+ if(e.target.closest('.examples,.segments'))resetQuestions()
+})
+$('proceed').onclick=()=>{
+ if(pending)run({...pending,clarification:$('answer').value.trim()})
+}
+$('generate').onclick=()=>{
+ const idea=$('idea').value.trim()
+ if(!idea){$('idea').focus();return statusText('Enter an idea first.')}
+ run({idea,category:$('category').value,target:$('target').value,detail:document.querySelector('.segments .active').textContent,ai:$('ai').checked})
+}
+async function run(body){
+ resetQuestions()
+ busy(true)
+ statusText('')
+ const controller=new AbortController()
+ $('stop').onclick=()=>controller.abort()
+ let stage='Preparing draft',started=Date.now(),last=started,done=false
+ const clock=()=>{
+  $('progress').textContent=stage+' · '+Math.floor((Date.now()-started)/1000)+'s'
+  if(Date.now()-last>100000)controller.abort('timeout')
+ }
+ clock()
+ const timer=setInterval(clock,500)
+ $('trail').textContent=''
+ try{
+  const response=await fetch('/stream',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body),signal:controller.signal})
+  if(!response.ok)throw Error()
+  const reader=response.body.pipeThrough(new TextDecoderStream()).getReader()
+  let buffer=''
+  while(true){
+   const part=await reader.read()
+   if(part.done)break
+   buffer+=part.value
+   const lines=buffer.split('\n')
+   buffer=lines.pop()
+   for(const line of lines){
+    if(!line.trim())continue
+    const data=JSON.parse(line)
+    last=Date.now()
+    show(data.prompt,data.category+' · '+data.engine,data)
+    $('result').readOnly=true
+    if(data.stage==='preview' && innerWidth<761)$('meta').scrollIntoView()
+    if(data.stage!=='preview' && !data.notice){
+     $('trail').textContent+=($('trail').textContent?' → ':'')+data.stage
+    }
+    statusText(data.notice)
+    stage=data.next||'Complete'
+    if(data.question){
+     pending=body
+     $('question').textContent=data.question
+     $('questions').hidden=false
+     stage='Optional clarification'
+    }
+    if(data.notice)stage='Stopped'
+    if(!data.next)done=true
+    clock()
+   }
+  }
+  if(!done)throw Error()
+ }catch{
+  stage=controller.signal.aborted?(controller.signal.reason==='timeout'?'Timed out':'Stopped'):'Connection lost'
+  clock()
+  if(stage!=='Stopped')statusText('Check the local server and Ollama. Any visible draft remains available.')
+ }finally{
+  clearInterval(timer)
+  busy(false)
+ }
 }
 $('copy').onclick=async()=>{try{await navigator.clipboard.writeText($('result').value);statusText('Copied to clipboard.')}catch{$('result').select();statusText('Text selected. Use your keyboard to copy.')}}
 const read=()=>JSON.parse(localStorage.getItem('craft-v1')||'[]')
@@ -122,7 +195,7 @@ const card=document.createElement('section')
 card.innerHTML='<strong></strong><pre></pre><div class="row"><button>Open in studio</button><button>Delete</button></div>'
 card.children[0].textContent=item.meta;card.children[1].textContent=item.prompt
 const [open,del]=card.querySelectorAll('button')
-open.onclick=()=>{show(item.prompt,item.meta);view(false);statusText('Opened saved output for editing.')}
+open.onclick=()=>{resetQuestions();$('progress').textContent=$('trail').textContent='';show(item.prompt,item.meta);view(false);statusText('Opened saved output for editing.')}
 del.onclick=()=>{if(confirm('Delete this prompt?')){a.splice(i,1);write(a);$('library').click()}}
 list.append(card)
 })

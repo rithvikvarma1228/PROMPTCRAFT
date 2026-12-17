@@ -1,46 +1,53 @@
-# PromptCraft
+# PromptCraft 3
 
-A local prompt editor with a LangGraph workflow, FastAPI backend and responsive HTML/CSS/JavaScript client. No API keys, hosted services or paid subscriptions required.
+A local prompt editor using FastAPI, LangGraph and Ollama. Six agent roles share one local model. The editor displays an immediate template while the model works. There are no API fees or external inference services.
 
-## Quick start
+## Windows
 
-Tested on Python 3.12. Run from the project folder.
+Extract the ZIP and open the folder containing app.py. With Python 3.12 installed, double-click **Start PromptCraft.cmd**. The launcher creates a virtual environment if needed, installs dependencies from requirements.txt and starts the server. Open http://127.0.0.1:8765 and leave the terminal running. Stop the server with Ctrl+C before upgrading.
+
+Equivalent PowerShell commands
+
+```powershell
+python -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+.\.venv\Scripts\python.exe -m uvicorn app:app --port 8765
+```
+
+## macOS and Linux
 
 ```sh
-python -m venv .venv
+python3 -m venv .venv
 source .venv/bin/activate
 python -m pip install -r requirements.txt
 python -m uvicorn app:app --port 8765
 ```
 
-On Windows use `.venv\Scripts\activate` for activation in Command Prompt. Open http://127.0.0.1:8765 and try **Build an app** with Codex and Detailed selected. Edit the result, save it, then reopen it from Library. API documentation lives at /docs.
+## Enable the six agents
 
-## Optional local inference
+Install [Ollama](https://ollama.com/download) on the same computer and open it. In a second terminal run `ollama pull qwen2.5:3b` once (about 1.9 GB). Check the model appears in `ollama list`. Set PROMPTCRAFT_MODEL before starting FastAPI to use another local model supporting structured JSON.
 
-Install [Ollama](https://ollama.com/download) on the machine running FastAPI. Start the Ollama application or run `ollama serve` if it is not already running. In another terminal run `ollama pull qwen2.5:3b`. This downloads model weights and requires local disk, RAM and compute. To use another installed model set PROMPTCRAFT_MODEL before starting FastAPI.
+Select **Run six AI agents** and generate. Answer any clarification or leave it blank and select **Continue**. The template remains available for copying while the agents work. **Stop** ends the stream and keeps the current draft. Processing can take several minutes on CPU. If an agent times out after 90 seconds or returns an invalid result, the editor retains the available draft and reports the interruption. Turn off AI for instant template mode.
 
-Enable **Review & refine with AI** and generate again. Open **AI review** to compare drafts, feedback and individual checks. The label above the result identifies the author of the selected draft. A reviewed template can win. Check that the refined version retains the original constraints. If Ollama is unavailable, times out or indicates truncation, the best reviewed draft or the original template is returned with a warning.
+## Master orchestrator
 
-## Workflow
+The compiled LangGraph state machine runs each role sequentially with a distinct system instruction, input context and validated response schema.
 
-```mermaid
-flowchart LR
-  A[Validated brief] --> B[Classify or use manual category]
-  B --> C[Compose template]
-  C -->|Template| E[Editable result]
-  C -->|AI enabled| D[Evaluate with Ollama]
-  D -->|Checks failed and budget remains| F[Rewrite with feedback]
-  F --> D
-  D -->|Pass or limit| G[Select best eligible draft]
-  D -->|Interrupted| G
-  F -->|Interrupted| G
-  G --> E
-```
+| Stage | Responsibility |
+|---|---|
+| Intent analysis | Infer objective and category, preserving an explicit category |
+| Clarification | Identify missing context and optionally ask one question |
+| Domain expert | Suggest concrete directions for the chosen category |
+| Prompt architect | Write instructions using the expert advice and target settings |
+| AI critic | Evaluate intent, specificity, deliverable, detail and consistency |
+| Refinement | Revise using the critique, then return to the critic for a final check |
 
-The classifier counts unique matching English keywords. Ties use profile order and unmatched ideas use General. Override ambiguous matches in the category menu. Target presets add formatting guidance. They never call the named platforms. Template mode is deterministic. AI mode makes three to five local model calls, or fewer if interrupted. LangGraph evaluates the template and allows up to two feedback-guided rewrites. Each review uses an Ollama JSON schema validated with Pydantic. The model judges intent retention, specificity, deliverable clarity, detail and consistency. The score counts positive checks. The stock template always fails the specificity check because its added instructions are shared across a whole category. This triggers a first rewrite even when the model is overly generous. A perfect score stops the loop. A rewrite must retain intent, preserve the original digit sequences and strictly improve the selected score to replace the current result. The app preserves the original draft verbatim and appends a validated instructions field. This protects the original wording, though added instructions can still conflict with it. The same model writes and reviews, so scores are subjective and can miss problems.
+The browser reads newline-delimited JSON from POST /stream. The first event contains a template. If clarification is needed, the request ends. Continue starts a fresh run with the answer, repeats intent analysis and bypasses clarification. API clients can pass an empty clarification string to skip questions. POST /generate returns the last event only. See /docs for the API.
 
-Review history belongs to the current generation. Editing hides it and saving stores only the edited text and category/engine label. The backend keeps no prompt database. Saved text stays in browser local storage, accessible to anyone using that browser profile. Keep this single-user server on loopback.
+The original brief and supplied clarification stay in the prompt. The second candidate wins only if the critic finds the intent intact and it beats the eligible first draft. If both fail intent preservation, the app keeps the template. Review scores are subjective. A spelling heuristic checks uppercase name variants and can overcorrect similar acronyms. Check facts, names and constraints before use. The app generates text prompts only.
 
-## Verification
+Saved prompts live in this browser's local storage. Review history lasts until editing or a new generation. Keep the server on loopback for personal use.
 
-Run `python -m unittest -v`. The suite covers input validation, routing, optional inference with mocked responses, fallback and 165 category/target/detail combinations. These checks verify structure and behavior. To evaluate quality, compare downstream responses to raw and generated prompts on the same model with the same settings, scoring task completion and constraint retention separately.
+## Tests
+
+Run `python -m unittest -v` inside the virtual environment. Tests use mocked model calls and require no model download. They cover 165 combinations, streaming, routing, clarification, selection and failure recovery.
